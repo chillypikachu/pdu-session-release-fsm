@@ -1,0 +1,3 @@
+/home/ilykon/Документы/c++_oop/pdu-session-release-fsm/build/CMakeFiles/pdu-session-release-fsm.dir
+/home/ilykon/Документы/c++_oop/pdu-session-release-fsm/build/CMakeFiles/edit_cache.dir
+/home/ilykon/Документы/c++_oop/pdu-session-release-fsm/build/CMakeFiles/rebuild_cache.dir
