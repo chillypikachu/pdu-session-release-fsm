@@ -29,7 +29,9 @@ void ReleaseProcedureFsm::Namf_Communication_N1N2messageTransfer_Response(
 
   if (!cause.has_value()) {
     if (m_state != state::n1n2_transfer_sent) {
-      m_links.StopTimer();
+      if (m_state != state::nas_retry_sent_ngap_received) {
+        m_links.StopTimer();
+      }
       if (m_state != state::nas_retry_sent_nas_received) {
         m_links.StopTimer3592();
       }
@@ -56,7 +58,9 @@ void ReleaseProcedureFsm::Namf_Communication_N1N2messageTransfer_Response(
   case N1_MSG_NOT_TRANSFERRED:
   case FAILURE_CAUSE_UNSPECIFIED:
     if (m_state != state::n1n2_transfer_sent) {
-      m_links.StopTimer();
+      if (m_state != state::nas_retry_sent_ngap_received) {
+        m_links.StopTimer();
+      }
       if (m_state != state::nas_retry_sent_nas_received) {
         m_links.StopTimer3592();
       }
@@ -72,7 +76,6 @@ ReleaseProcedureFsm::Nsmf_PDUSession_UpdateSMContext(n11::nas_response) {
   switch (m_state) {
   case state::nas_retry_sent_ngap_received:
   case state::ngap_ok_received: {
-    m_links.StopTimer();
     m_links.StopTimer3592();
     m_links.Nsmf_PDUSession_SMContextStatusNotify(n11::sm_context_status::RELEASED);
     m_state = state::notification_sent;
@@ -105,10 +108,12 @@ ReleaseProcedureFsm::Nsmf_PDUSession_UpdateSMContext(n11::ngap_response) {
     return {};
   }
   case state::n1n2_transfer_ok_response_received: {
+    m_links.StopTimer();
     m_state = state::ngap_ok_received;
     return {};
   }
   case state::nas_retry_sent_waiting_for_ngap: {
+    m_links.StopTimer();
     m_state = state::nas_retry_sent_ngap_received;
     return {};
   }
@@ -128,15 +133,13 @@ void ReleaseProcedureFsm::Nsmf_PDUSession_SMContextStatusNotify_Response() {
 void ReleaseProcedureFsm::TimerExpired() {
   switch (m_state) {
   case state::nas_retry_sent_waiting_for_ngap:
-  case state::nas_retry_sent_ngap_received:
   case state::nas_retry_sent_nas_received:
   case state::n1n2_transfer_ok_response_received:
   case state::nas_ok_received:
-  case state::ngap_ok_received:
-  if (m_state != state::nas_ok_received &&
-      m_state != state::nas_retry_sent_nas_received) {
-    m_links.StopTimer3592();
-  }    
+    if (m_state != state::nas_ok_received &&
+        m_state != state::nas_retry_sent_nas_received) {
+      m_links.StopTimer3592();
+    }    
     m_links.Nsmf_PDUSession_SMContextStatusNotify(
         n11::sm_context_status::RELEASED);
     m_state = state::notification_sent;
@@ -154,7 +157,10 @@ void ReleaseProcedureFsm::Timer3592Expired(bool last) {
   case state::ngap_ok_received:
   case state::n1n2_transfer_ok_response_received:
     if (last) {
-      m_links.StopTimer();
+      if (m_state == state::n1n2_transfer_ok_response_received ||
+        m_state == state::nas_retry_sent_waiting_for_ngap) {
+          m_links.StopTimer();
+      }
       m_links.Nsmf_PDUSession_SMContextStatusNotify(n11::sm_context_status::RELEASED);
       m_state = state::notification_sent;
     } else {
